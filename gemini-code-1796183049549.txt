@@ -1,0 +1,48 @@
+graph TD
+    %% 外部資料與 RAG
+    subgraph DataTier [多模態感知與資料流]
+        RawData[外部金融資料 <br> 台股K線、三大法人、新聞文本]
+        DataAgent[Data/News Analyst Agent <br> 文本情緒分析與特徵向量化]
+        RawData --> DataAgent
+    end
+
+    %% 第三層：戰略修法與 MAP-Elites
+    subgraph Tier3 [第三層：戰略修法與 MAP-Elites 演化]
+        ResearchAgent[Researcher Agent <br> 撰寫台股交易假說與邏輯]
+        CoderAgent[Coder Agent <br> 轉譯 Python 並執行獨立回測]
+        EvalAgent[Evaluation Agent <br> 評估 Sharpe/MDD 與策略洞見]
+        MapElites[(Strategy Pool <br> MAP-Elites 特徵圖)]
+
+        ResearchAgent --> |"生成假說"| CoderAgent
+        CoderAgent --> |"回測報表"| EvalAgent
+        EvalAgent -- "優於現有策略 (通過)" --> MapElites
+        EvalAgent -- "表現不佳 (未通過)" --> ResearchAgent
+    end
+    DataAgent --> |提供最新籌碼與新聞 Context 作為假說基礎| ResearchAgent
+
+    %% 第一層：戰術預警
+    subgraph Tier1 [第一層：戰術預警與風控]
+        RiskAgent[Risk Management Agent <br> 監控投資組合 CVaR]
+        Diag{異常原因診斷}
+
+        RiskAgent --> Diag
+    end
+    DataAgent --> |即時大盤波動特徵| RiskAgent
+
+    %% 異常分流
+    Diag -- "大盤風險升高 <br> (CVaR 破底)" --> RiskBudget[經理人調降風險預算 / 提高現金部位]
+    Diag -- "單一策略失效 <br> (Alpha 連續N週轉負)" --> Retreat[淘汰失效策略]
+    Retreat --> |"傳遞失敗 Insights"| ResearchAgent
+
+    %% 第二層：日常執行
+    subgraph Tier2 [第二層：動態路由與日常執行]
+        Router[Dynamic Router / Manager Agent <br> 判斷大盤體制並分配策略權重]
+        Trader[Trader Agent <br> 執行下單與艙位管理]
+
+        Router --> Trader
+    end
+    
+    MapElites --> |輸出多樣化菁英策略| Router
+    RiskBudget --> |傳遞資金水位上限| Router
+    DataAgent --> |提供當下多空體制特徵| Router
+    Trader --> |每日交易績效回饋| RiskAgent
